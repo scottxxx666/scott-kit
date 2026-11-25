@@ -4,9 +4,13 @@
  */
 export const PICSEE_CREATE_URL = "https://api.pics.ee/v1/links";
 
-/** Returns the clipboard text as an http(s) URL, or null if it isn't one. */
+/**
+ * Returns the clipboard text as an http(s) URL, or null if it isn't one.
+ * Text before the URL is dropped, e.g. bilibili's share button copies "【title】 https://…".
+ */
 export function parseHttpUrl(text: string): string | null {
-  const trimmed = text.trim();
+  const start = text.search(/https?:\/\//i);
+  const trimmed = (start > 0 ? text.slice(start) : text).trim();
   if (!trimmed || /\s/.test(trimmed)) return null;
   try {
     const u = new URL(trimmed);

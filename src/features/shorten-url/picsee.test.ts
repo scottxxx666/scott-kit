@@ -7,6 +7,18 @@ test("parseHttpUrl accepts http(s) URLs and trims surrounding whitespace", () =>
   assert.equal(parseHttpUrl("http://example.com"), "http://example.com");
 });
 
+test("parseHttpUrl drops text before the URL, like bilibili's share text", () => {
+  assert.equal(
+    parseHttpUrl("【【全i中字】I ♥ NY! LE SSERAFIM | Day Off 261119】 https://www.bilibili.com/video/BV16Dsa6REUF/?share_source=copy_web\n"),
+    "https://www.bilibili.com/video/BV16Dsa6REUF/?share_source=copy_web",
+  );
+  assert.equal(parseHttpUrl("看這個:http://example.com/a"), "http://example.com/a");
+});
+
+test("parseHttpUrl still rejects text after the URL", () => {
+  assert.equal(parseHttpUrl("【title】 https://a.com 後面還有字"), null);
+});
+
 test("parseHttpUrl rejects non-URLs, other schemes, and text with inner spaces", () => {
   for (const s of ["", "   ", "hello", "example.com", "ftp://x.com", "javascript:alert(1)", "https://a.com and more"]) {
     assert.equal(parseHttpUrl(s), null, s);
