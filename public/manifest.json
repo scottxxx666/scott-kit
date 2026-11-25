@@ -15,9 +15,12 @@
     "clipboardWrite",
     "notifications"
   ],
-  "host_permissions": ["http://127.0.0.1:12315/*", "http://localhost:12315/*", "https://api.pics.ee/*"],
+  "host_permissions": ["http://127.0.0.1:12315/*", "http://localhost:12315/*", "https://api.pics.ee/*", "https://api.bilibili.com/*"],
   "declarative_net_request": {
-    "rule_resources": [{ "id": "weverse", "enabled": true, "path": "sites/weverse-rules.json" }]
+    "rule_resources": [
+      { "id": "weverse", "enabled": true, "path": "sites/weverse-rules.json" },
+      { "id": "b23-origin", "enabled": true, "path": "rules/b23-origin.json" }
+    ]
   },
   "options_page": "options.html",
   "action": { "default_title": "scottkit" },
@@ -28,7 +31,7 @@
     },
     "shorten-url": {
       "suggested_key": { "default": "Alt+X", "mac": "Alt+X" },
-      "description": "用 PicSee 縮短剪貼簿裡的網址"
+      "description": "縮短剪貼簿裡的網址（B 站用 b23.tv，其他用 PicSee）"
     }
   }
 }

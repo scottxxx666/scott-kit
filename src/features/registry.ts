@@ -16,5 +16,5 @@ export type Feature =
 
 export const FEATURES: Feature[] = [
   { id: "video-timestamp", label: "記錄影片時間點", run: "inject", script: "features/video-timestamp.js" },
-  { id: "shorten-url", label: "縮短剪貼簿裡的網址（PicSee）", run: "background" },
+  { id: "shorten-url", label: "縮短剪貼簿裡的網址（B 站用 b23.tv，其他用 PicSee）", run: "background" },
 ];
