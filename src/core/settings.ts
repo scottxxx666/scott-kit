@@ -26,6 +26,10 @@ export interface Settings {
   picsee: {
     token: string;
   };
+  gemini: {
+    apiKey: string;
+    model: string;
+  };
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -44,6 +48,10 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   picsee: {
     token: "",
+  },
+  gemini: {
+    apiKey: "",
+    model: "gemini-3.8-flash",
   },
 };
 

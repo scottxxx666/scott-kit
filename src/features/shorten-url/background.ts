@@ -3,6 +3,7 @@
  * Runs entirely in the service worker (no page injection), so it works on any tab.
  */
 import { editClipboard } from "../../core/offscreen-clipboard";
+import { notify } from "../../core/notify";
 import { getSettings } from "../../core/settings";
 import { isBilibiliUrl, shortenWithB23 } from "./b23";
 import { parseHttpUrl, shortenWithPicsee } from "./picsee";
@@ -36,13 +37,4 @@ export async function shortenClipboardUrl(): Promise<void> {
   } finally {
     busy = false;
   }
-}
-
-function notify(title: string, message: string) {
-  chrome.notifications.create({
-    type: "basic",
-    iconUrl: chrome.runtime.getURL("icons/icon-128.png"),
-    title,
-    message,
-  });
 }

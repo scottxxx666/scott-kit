@@ -13,9 +13,10 @@
     "offscreen",
     "clipboardRead",
     "clipboardWrite",
-    "notifications"
+    "notifications",
+    "sidePanel"
   ],
-  "host_permissions": ["http://127.0.0.1:12315/*", "http://localhost:12315/*", "https://api.pics.ee/*", "https://api.bilibili.com/*"],
+  "host_permissions": ["http://127.0.0.1:12315/*", "http://localhost:12315/*", "https://api.pics.ee/*", "https://api.bilibili.com/*", "https://generativelanguage.googleapis.com/*"],
   "declarative_net_request": {
     "rule_resources": [
       { "id": "weverse", "enabled": true, "path": "sites/weverse-rules.json" },
@@ -32,6 +33,10 @@
     "shorten-url": {
       "suggested_key": { "default": "Alt+X", "mac": "Alt+X" },
       "description": "縮短剪貼簿裡的網址（B 站用 b23.tv，其他用 PicSee）"
+    },
+    "video-summary": {
+      "suggested_key": { "default": "Alt+Shift+Y", "mac": "Alt+Shift+Y" },
+      "description": "摘要目前的 YouTube 影片（Gemini）"
     }
   }
 }

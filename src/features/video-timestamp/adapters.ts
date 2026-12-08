@@ -10,7 +10,7 @@ export interface SiteAdapter {
 
 const text = (sel: string) => document.querySelector(sel)?.textContent?.trim() || "";
 
-function youtubeId(url: URL): string {
+export function youtubeId(url: URL): string {
   if (url.hostname === "youtu.be") return url.pathname.slice(1);
   const v = url.searchParams.get("v");
   if (v) return v;
@@ -18,7 +18,7 @@ function youtubeId(url: URL): string {
   return m?.[1] ?? "";
 }
 
-const youtube: SiteAdapter = {
+export const youtube: SiteAdapter = {
   id: "youtube",
   match: (u) => /(^|\.)youtube\.com$/.test(u.hostname) || u.hostname === "youtu.be",
   videoKey: (u) => youtubeId(u),

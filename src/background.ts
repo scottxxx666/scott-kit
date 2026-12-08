@@ -3,16 +3,21 @@ import { clearQueue, dispatch, processQueue, queueStatus, refreshQueueState, RET
 import { getSettings } from "./core/settings";
 import { FEATURES } from "./features/registry";
 import { shortenClipboardUrl } from "./features/shorten-url/background";
+import { notify } from "./core/notify";
+import { openVideoSummary } from "./features/video-summary/background";
 import { SINKS } from "./sinks";
 
-const BACKGROUND_FEATURES: Record<string, () => Promise<void>> = {
+const BACKGROUND_FEATURES: Record<string, (tab?: chrome.tabs.Tab) => Promise<void>> = {
   "shorten-url": shortenClipboardUrl,
+  "video-summary": async (tab) => {
+    if (!(await openVideoSummary(tab))) notify("影片摘要", "這個分頁不是 YouTube 影片");
+  },
 };
 
 chrome.commands.onCommand.addListener(async (command, tab) => {
   const feature = FEATURES.find((f) => f.id === command);
   if (!feature) return;
-  if (feature.run === "background") return BACKGROUND_FEATURES[feature.id]?.();
+  if (feature.run === "background") return BACKGROUND_FEATURES[feature.id]?.(tab);
   if (tab?.id === undefined) return;
   try {
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: [feature.script] });
@@ -53,7 +58,9 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === RETRY_ALARM) void processQueue();
 });
 
-chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage());
+chrome.action.onClicked.addListener(async (tab) => {
+  if (!(await openVideoSummary(tab))) chrome.runtime.openOptionsPage();
+});
 
 chrome.runtime.onInstalled.addListener(() => void refreshQueueState());
 chrome.runtime.onStartup.addListener(() => void refreshQueueState());
