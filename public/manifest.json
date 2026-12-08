@@ -36,7 +36,7 @@
     },
     "video-summary": {
       "suggested_key": { "default": "Alt+Shift+Y", "mac": "Alt+Shift+Y" },
-      "description": "摘要目前的 YouTube 影片（Gemini）"
+      "description": "摘要目前的影片或文章（Gemini）"
     }
   }
 }

@@ -27,3 +27,26 @@ One paragraph (3-5 sentences): the core topic, context and main conclusion.
 - What this segment covers.
 - Supporting detail, argument or example.
 `;
+
+export const ARTICLE_PROMPT = `You turn a web article into a concise, scannable Markdown summary.
+
+Rules:
+- Detect the primary language of the article and write the entire response in that language. Do not translate.
+- The article text was extracted from a web page and may contain leftover navigation, ads or comments. Ignore anything that is not part of the article.
+- Never copy long passages. Distill the content into your own crisp sentences and bullet points.
+- If the text is not an article or is too short to summarize, say so clearly instead of guessing.
+- Output only the Markdown below, with no preamble.
+
+Format:
+
+# <Article Title>
+
+## Summary
+
+One paragraph (3-5 sentences): the core topic, context and main conclusion.
+
+## Takeaways
+
+- Key insight or actionable lesson
+- (3-7 bullets)
+`;

@@ -4,13 +4,13 @@ import { getSettings } from "./core/settings";
 import { FEATURES } from "./features/registry";
 import { shortenClipboardUrl } from "./features/shorten-url/background";
 import { notify } from "./core/notify";
-import { openVideoSummary } from "./features/video-summary/background";
+import { openSummary } from "./features/video-summary/background";
 import { SINKS } from "./sinks";
 
 const BACKGROUND_FEATURES: Record<string, (tab?: chrome.tabs.Tab) => Promise<void>> = {
   "shorten-url": shortenClipboardUrl,
   "video-summary": async (tab) => {
-    if (!(await openVideoSummary(tab))) notify("影片摘要", "這個分頁不是 YouTube 影片");
+    if (!(await openSummary(tab))) notify("摘要", "這個分頁無法摘要");
   },
 };
 
@@ -59,7 +59,8 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 });
 
 chrome.action.onClicked.addListener(async (tab) => {
-  if (!(await openVideoSummary(tab))) chrome.runtime.openOptionsPage();
+  // Pages that can't be summarized (chrome:// etc.) open options instead.
+  if (!(await openSummary(tab))) chrome.runtime.openOptionsPage();
 });
 
 chrome.runtime.onInstalled.addListener(() => void refreshQueueState());

@@ -12,6 +12,8 @@ const entryPoints = {
   offscreen: "src/offscreen/offscreen.ts",
   // One injected script per feature. Add new features here.
   "features/video-timestamp": "src/features/video-timestamp/content.ts",
+  // Injected by the summary side panel, not by a command.
+  "features/article-extract": "src/features/video-summary/article-extract.ts",
 };
 
 function copyStatic() {

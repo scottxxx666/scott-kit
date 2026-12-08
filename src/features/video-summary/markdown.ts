@@ -11,14 +11,16 @@ function escapeHtml(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-function inline(text: string, videoId: string): string {
-  return escapeHtml(text)
+/** Without a videoId (article summaries) timestamps stay plain text. */
+function inline(text: string, videoId: string | undefined): string {
+  const html = escapeHtml(text)
     .replace(/`([^`]+)`/g, "<code>$1</code>")
-    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-    .replace(TIMESTAMP, (m, h: string | undefined, mm: string, ss: string) => {
-      const seconds = parseTimestamp(`${h ? `${h}:` : ""}${mm}:${ss}`);
-      return `<a href="https://youtu.be/${encodeURIComponent(videoId)}?t=${seconds}" target="_blank">${m}</a>`;
-    });
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  if (!videoId) return html;
+  return html.replace(TIMESTAMP, (m, h: string | undefined, mm: string, ss: string) => {
+    const seconds = parseTimestamp(`${h ? `${h}:` : ""}${mm}:${ss}`);
+    return `<a href="https://youtu.be/${encodeURIComponent(videoId)}?t=${seconds}" target="_blank">${m}</a>`;
+  });
 }
 
 export function firstHeading(md: string): string | null {
@@ -26,7 +28,7 @@ export function firstHeading(md: string): string | null {
   return m ? m[1] : null;
 }
 
-export function renderMarkdown(md: string, videoId: string): string {
+export function renderMarkdown(md: string, videoId?: string): string {
   const out: string[] = [];
   let para: string[] = [];
   let list: string[] = [];

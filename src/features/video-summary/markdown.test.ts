@@ -33,3 +33,7 @@ test("firstHeading", () => {
   assert.equal(firstHeading("intro\n# My Title\n## Sub"), "My Title");
   assert.equal(firstHeading("## only sub"), null);
 });
+
+test("without a video id, timestamps stay plain text", () => {
+  assert.equal(renderMarkdown("- at [00:01:05] it says"), "<ul><li>at [00:01:05] it says</li></ul>");
+});

@@ -1,4 +1,4 @@
-import { SYSTEM_PROMPT } from "./prompt.ts";
+import { ARTICLE_PROMPT, SYSTEM_PROMPT } from "./prompt.ts";
 
 export const GEMINI_ENDPOINT_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
@@ -25,6 +25,27 @@ export function isModelFailure(e: unknown): boolean {
   return e.status === undefined || e.status === 404 || e.status === 429 || e.status >= 500;
 }
 
+/** What to summarize: a video Gemini watches by URL, or article text read from the page. */
+export type SummaryInput = { kind: "video"; url: string } | { kind: "article"; url: string; title: string; text: string };
+
+export function requestBody(input: SummaryInput) {
+  if (input.kind === "video") {
+    return {
+      system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
+      contents: [{ role: "user", parts: [{ file_data: { file_uri: input.url } }, { text: "Summarize this video." }] }],
+    };
+  }
+  return {
+    system_instruction: { parts: [{ text: ARTICLE_PROMPT }] },
+    contents: [
+      {
+        role: "user",
+        parts: [{ text: `Title: ${input.title}\nURL: ${input.url}\n\n${input.text}` }, { text: "Summarize this article." }],
+      },
+    ],
+  };
+}
+
 export interface SummaryResult {
   markdown: string;
   /** The model that produced it. */
@@ -35,7 +56,7 @@ export interface SummaryResult {
 
 /** Tries each model in order, moving on only after a model failure (see isModelFailure). */
 export async function summarizeWithFallback(
-  videoUrl: string,
+  input: SummaryInput,
   apiKey: string,
   models: string[],
   fetchImpl: typeof fetch = fetch,
@@ -44,7 +65,7 @@ export async function summarizeWithFallback(
   const list = models.filter(Boolean);
   for (const [i, model] of list.entries()) {
     try {
-      return { markdown: await summarizeVideo(videoUrl, apiKey, model, fetchImpl), model, failures };
+      return { markdown: await summarize(input, apiKey, model, fetchImpl), model, failures };
     } catch (e) {
       if (i === list.length - 1 || !isModelFailure(e)) {
         if (failures.length && e instanceof Error) e.message = `${e.message}（先前：${failures.join("；")}）`;
@@ -56,8 +77,8 @@ export async function summarizeWithFallback(
   throw new Error("沒有設定 Gemini 模型");
 }
 
-export async function summarizeVideo(
-  videoUrl: string,
+export async function summarize(
+  input: SummaryInput,
   apiKey: string,
   model: string,
   fetchImpl: typeof fetch = fetch,
@@ -66,12 +87,7 @@ export async function summarizeVideo(
   const res = await fetchImpl(`${GEMINI_ENDPOINT_BASE}/${encodeURIComponent(model)}:generateContent`, {
     method: "POST",
     headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
-      contents: [
-        { role: "user", parts: [{ file_data: { file_uri: videoUrl } }, { text: "Summarize this video." }] },
-      ],
-    }),
+    body: JSON.stringify(requestBody(input)),
   });
   const text = await res.text();
   let json: GeminiResponse = {};
