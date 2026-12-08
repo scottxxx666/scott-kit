@@ -7,6 +7,55 @@ interface GeminiResponse {
   error?: { message?: string };
 }
 
+/** A failed Gemini call. `status` is the HTTP status; undefined when the call succeeded but returned no text. */
+export class GeminiError extends Error {
+  readonly status?: number;
+  constructor(message: string, status?: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/**
+ * Whether another model might succeed where this one failed: quota (429), server trouble (5xx),
+ * an unknown model name (404) or empty output. Bad keys and bad requests fail on every model.
+ */
+export function isModelFailure(e: unknown): boolean {
+  if (!(e instanceof GeminiError)) return false;
+  return e.status === undefined || e.status === 404 || e.status === 429 || e.status >= 500;
+}
+
+export interface SummaryResult {
+  markdown: string;
+  /** The model that produced it. */
+  model: string;
+  /** Why earlier models were skipped, in order: "model: message". */
+  failures: string[];
+}
+
+/** Tries each model in order, moving on only after a model failure (see isModelFailure). */
+export async function summarizeWithFallback(
+  videoUrl: string,
+  apiKey: string,
+  models: string[],
+  fetchImpl: typeof fetch = fetch,
+): Promise<SummaryResult> {
+  const failures: string[] = [];
+  const list = models.filter(Boolean);
+  for (const [i, model] of list.entries()) {
+    try {
+      return { markdown: await summarizeVideo(videoUrl, apiKey, model, fetchImpl), model, failures };
+    } catch (e) {
+      if (i === list.length - 1 || !isModelFailure(e)) {
+        if (failures.length && e instanceof Error) e.message = `${e.message}（先前：${failures.join("；")}）`;
+        throw e;
+      }
+      failures.push(`${model}: ${(e as Error).message}`);
+    }
+  }
+  throw new Error("沒有設定 Gemini 模型");
+}
+
 export async function summarizeVideo(
   videoUrl: string,
   apiKey: string,
@@ -31,7 +80,7 @@ export async function summarizeVideo(
   } catch {
     // keep the raw text for the error message
   }
-  if (!res.ok) throw new Error(`Gemini API ${res.status}: ${json?.error?.message ?? text}`);
+  if (!res.ok) throw new GeminiError(`Gemini API ${res.status}: ${json?.error?.message ?? text}`, res.status);
   const candidate = json?.candidates?.[0];
   const out = (candidate?.content?.parts ?? [])
     .filter((p) => p.thought !== true && typeof p.text === "string")
@@ -39,7 +88,7 @@ export async function summarizeVideo(
     .join("")
     .trim();
   if (!out) {
-    throw new Error(`Gemini 沒有回傳內容${candidate?.finishReason ? `（finishReason: ${candidate.finishReason}）` : ""}`);
+    throw new GeminiError(`Gemini 沒有回傳內容${candidate?.finishReason ? `（finishReason: ${candidate.finishReason}）` : ""}`);
   }
   return out;
 }

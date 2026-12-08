@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { GEMINI_ENDPOINT_BASE, summarizeVideo } from "./gemini.ts";
+import { GEMINI_ENDPOINT_BASE, GeminiError, isModelFailure, summarizeVideo, summarizeWithFallback } from "./gemini.ts";
 import { SYSTEM_PROMPT } from "./prompt.ts";
 
 function fakeFetch(status: number, body: unknown, calls: { url: string; init?: RequestInit }[] = []) {
@@ -48,4 +48,67 @@ test("skips thought parts and joins the rest", async () => {
 test("empty output throws, including finishReason", async () => {
   await assert.rejects(summarizeVideo("u", "k", "m", fakeFetch(200, ok([], "SAFETY"))), /SAFETY/);
   await assert.rejects(summarizeVideo("u", "k", "m", fakeFetch(200, {})), /沒有回傳內容/);
+});
+
+/** Answers each call with the next [status, body] in order. */
+function scriptedFetch(responses: [number, unknown][], calls: string[] = []) {
+  return (async (url: string) => {
+    calls.push(url);
+    const [status, body] = responses[calls.length - 1];
+    return new Response(typeof body === "string" ? body : JSON.stringify(body), { status });
+  }) as unknown as typeof fetch;
+}
+
+test("isModelFailure: quota, 5xx, unknown model and empty output are model failures", () => {
+  for (const s of [404, 429, 500, 503]) assert.equal(isModelFailure(new GeminiError("x", s)), true, String(s));
+  assert.equal(isModelFailure(new GeminiError("empty")), true);
+});
+
+test("isModelFailure: bad request/key and non-Gemini errors are not", () => {
+  for (const s of [400, 401, 403]) assert.equal(isModelFailure(new GeminiError("x", s)), false, String(s));
+  assert.equal(isModelFailure(new Error("尚未設定 Gemini API key")), false);
+});
+
+test("summarizeWithFallback uses the first model when it works", async () => {
+  const calls: string[] = [];
+  const r = await summarizeWithFallback("u", "k", ["a", "b"], scriptedFetch([[200, ok([{ text: "A" }])]], calls));
+  assert.deepEqual(r, { markdown: "A", model: "a", failures: [] });
+  assert.equal(calls.length, 1);
+});
+
+test("summarizeWithFallback moves to the next model after a quota error", async () => {
+  const calls: string[] = [];
+  const f = scriptedFetch([[429, { error: { message: "quota" } }], [200, ok([{ text: "B" }])]], calls);
+  const r = await summarizeWithFallback("u", "k", ["a", "b"], f);
+  assert.equal(r.markdown, "B");
+  assert.equal(r.model, "b");
+  assert.deepEqual(r.failures, ["a: Gemini API 429: quota"]);
+  assert.match(calls[1], /\/b:generateContent$/);
+});
+
+test("summarizeWithFallback does not retry a bad key on another model", async () => {
+  const calls: string[] = [];
+  const f = scriptedFetch([[400, { error: { message: "API key not valid" } }]], calls);
+  await assert.rejects(summarizeWithFallback("u", "k", ["a", "b"], f), { message: "Gemini API 400: API key not valid" });
+  assert.equal(calls.length, 1);
+});
+
+test("summarizeWithFallback reports every model's failure when all fail", async () => {
+  const f = scriptedFetch([[503, "overloaded"], [429, "quota"]]);
+  await assert.rejects(summarizeWithFallback("u", "k", ["a", "b"], f), (e: Error) => {
+    assert.equal(e.message, "Gemini API 429: quota（先前：a: Gemini API 503: overloaded）");
+    return true;
+  });
+});
+
+test("summarizeWithFallback skips an empty fallback model", async () => {
+  const calls: string[] = [];
+  await assert.rejects(summarizeWithFallback("u", "k", ["a", ""], scriptedFetch([[503, "down"]], calls)), { message: "Gemini API 503: down" });
+  assert.equal(calls.length, 1);
+});
+
+test("summarizeWithFallback with a missing key calls nothing", async () => {
+  const calls: string[] = [];
+  await assert.rejects(summarizeWithFallback("u", "", ["a", "b"], scriptedFetch([], calls)), /尚未設定 Gemini API key/);
+  assert.equal(calls.length, 0);
 });

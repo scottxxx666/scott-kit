@@ -29,6 +29,8 @@ export interface Settings {
   gemini: {
     apiKey: string;
     model: string;
+    /** Tried when `model` fails for a model-side reason (quota, overload, unknown model). Empty: no fallback. */
+    fallbackModel: string;
   };
 }
 
@@ -52,6 +54,7 @@ export const DEFAULT_SETTINGS: Settings = {
   gemini: {
     apiKey: "",
     model: "gemini-3.8-flash",
+    fallbackModel: "gemini-3.6-flash",
   },
 };
 

@@ -1,5 +1,5 @@
 import { getSettings } from "../../core/settings";
-import { summarizeVideo } from "./gemini";
+import { summarizeWithFallback } from "./gemini";
 import { firstHeading, renderMarkdown } from "./markdown";
 import { youtubeVideoId } from "./youtube";
 
@@ -94,10 +94,18 @@ async function generate(id: string) {
   showProgress();
   try {
     const { gemini } = await getSettings();
-    const markdown = await summarizeVideo(`https://www.youtube.com/watch?v=${id}`, gemini.apiKey, gemini.model);
-    const entry = { markdown, model: gemini.model, createdAt: Date.now() };
+    const { markdown, model, failures } = await summarizeWithFallback(
+      `https://www.youtube.com/watch?v=${id}`,
+      gemini.apiKey,
+      [gemini.model, gemini.fallbackModel],
+    );
+    const entry = { markdown, model, createdAt: Date.now() };
     await saveCache(id, entry);
-    if (id === videoId) show(id, entry);
+    if (id === videoId) {
+      show(id, entry);
+      // Not cached: the note is about this run, not the summary.
+      if (failures.length) status.textContent = `主模型失敗，改用 ${model}：${failures.join("；")}`;
+    }
   } catch (e) {
     if (id === videoId) showError(e);
   } finally {

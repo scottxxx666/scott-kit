@@ -70,6 +70,8 @@
     <input type="password" data-path="gemini.apiKey" />
     <label>模型</label>
     <input type="text" data-path="gemini.model" />
+    <label>備用模型 <span class="hint">（主模型額度用完、過載或名稱錯誤時改用；留空就不用）</span></label>
+    <input type="text" data-path="gemini.fallbackModel" />
 
     <div class="row">
       <button id="save" class="primary">儲存設定</button>
