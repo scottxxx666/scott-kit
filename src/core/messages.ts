@@ -8,6 +8,9 @@ export type Request =
   | { type: "scottkit:clear-queue" }
   | { type: "scottkit:test-sink"; sinkId: string };
 
+/** Broadcast from the service worker to the video summary side panels. */
+export type PanelMessage = { type: "scottkit:summary-toggle"; tabId: number };
+
 export interface DispatchResult {
   /** Sinks that stored the clip right away. */
   sent: string[];

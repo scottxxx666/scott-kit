@@ -1,3 +1,4 @@
+import type { PanelMessage } from "../../core/messages";
 import { getSettings } from "../../core/settings";
 import { summarizeWithFallback } from "./gemini";
 import { firstHeading, renderMarkdown } from "./markdown";
@@ -136,6 +137,11 @@ chrome.tabs.onUpdated.addListener((tabId, info) => {
   if (tabId !== sourceTabId || !info.url) return;
   const id = youtubeVideoId(info.url);
   if (id && id !== videoId) void display(id, false);
+});
+
+// The command or icon pressed again while this panel is open closes it (see openVideoSummary).
+chrome.runtime.onMessage.addListener((msg: PanelMessage) => {
+  if (msg.type === "scottkit:summary-toggle" && msg.tabId === sourceTabId) window.close();
 });
 
 if (videoId) {
