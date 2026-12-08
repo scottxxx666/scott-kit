@@ -1,15 +1,11 @@
 import type { PanelMessage } from "../../core/messages";
 import { getSettings } from "../../core/settings";
+import { type CachedSummary, withSummary } from "./cache";
 import { summarizeWithFallback } from "./gemini";
 import { firstHeading, renderMarkdown } from "./markdown";
 import { youtubeVideoId } from "./youtube";
 
 const CACHE_KEY = "videoSummaries";
-interface CachedSummary {
-  markdown: string;
-  model: string;
-  createdAt: number;
-}
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const content = $("content");
@@ -40,8 +36,7 @@ async function loadCache(id: string): Promise<CachedSummary | undefined> {
 
 async function saveCache(id: string, entry: CachedSummary): Promise<void> {
   const all = ((await chrome.storage.local.get(CACHE_KEY))[CACHE_KEY] ?? {}) as Record<string, CachedSummary>;
-  all[id] = entry;
-  await chrome.storage.local.set({ [CACHE_KEY]: all });
+  await chrome.storage.local.set({ [CACHE_KEY]: withSummary(all, id, entry) });
 }
 
 function videoLink(id: string): HTMLAnchorElement {
