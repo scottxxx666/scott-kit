@@ -1,6 +1,7 @@
 import { getSettings } from "../../core/settings";
 import { summarizeVideo } from "./gemini";
 import { firstHeading, renderMarkdown } from "./markdown";
+import { youtubeVideoId } from "./youtube";
 
 const CACHE_KEY = "videoSummaries";
 interface CachedSummary {
@@ -16,10 +17,14 @@ const meta = $("meta");
 const regen = $<HTMLButtonElement>("regen");
 
 const params = new URLSearchParams(location.search);
-const videoId = params.get("v");
-/** The YouTube tab this side panel belongs to: timestamp links navigate it instead of opening a new tab. */
+/** The video shown now. Follows the source tab when it moves to another video. */
+let videoId = params.get("v");
+/** The YouTube tab this side panel belongs to. */
 const sourceTabId = Number(params.get("tab")) || undefined;
+/** Videos with a Gemini request in flight, so switching away and back doesn't start a second one. */
+const pending = new Set<string>();
 
+// Timestamp links navigate the source tab instead of opening a new one.
 content.addEventListener("click", (e) => {
   const a = (e.target as HTMLElement).closest("a");
   if (!a || sourceTabId === undefined) return;
@@ -38,15 +43,37 @@ async function saveCache(id: string, entry: CachedSummary): Promise<void> {
   await chrome.storage.local.set({ [CACHE_KEY]: all });
 }
 
-function show(id: string, entry: CachedSummary) {
-  content.innerHTML = renderMarkdown(entry.markdown, id);
-  document.title = firstHeading(entry.markdown) ?? id;
-  meta.textContent = "";
+function videoLink(id: string): HTMLAnchorElement {
   const link = document.createElement("a");
   link.href = `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
   link.target = "_blank";
   link.textContent = "開啟影片";
-  meta.append(`${entry.model} · ${new Date(entry.createdAt).toLocaleString("zh-TW")} · `, link);
+  return link;
+}
+
+function show(id: string, entry: CachedSummary) {
+  content.innerHTML = renderMarkdown(entry.markdown, id);
+  document.title = firstHeading(entry.markdown) ?? id;
+  meta.replaceChildren(`${entry.model} · ${new Date(entry.createdAt).toLocaleString("zh-TW")} · `, videoLink(id));
+  status.className = "status";
+  status.textContent = "";
+  regen.textContent = "重新產生";
+}
+
+/** A video without a summary yet: wait for the user instead of spending an API call on every video they pass through. */
+function showEmpty(id: string) {
+  content.replaceChildren();
+  document.title = id;
+  meta.replaceChildren(videoLink(id));
+  status.className = "status";
+  status.textContent = "這支影片還沒有摘要";
+  regen.textContent = "摘要這支影片";
+}
+
+function showProgress() {
+  status.className = "status";
+  status.textContent = "Gemini 摘要中…（長影片可能要一分鐘）";
+  regen.disabled = true;
 }
 
 function showError(e: unknown) {
@@ -62,39 +89,50 @@ function showError(e: unknown) {
 }
 
 async function generate(id: string) {
-  regen.disabled = true;
-  status.className = "status";
-  status.textContent = "Gemini 摘要中…（長影片可能要一分鐘）";
+  if (pending.has(id)) return;
+  pending.add(id);
+  showProgress();
   try {
     const { gemini } = await getSettings();
     const markdown = await summarizeVideo(`https://www.youtube.com/watch?v=${id}`, gemini.apiKey, gemini.model);
     const entry = { markdown, model: gemini.model, createdAt: Date.now() };
     await saveCache(id, entry);
-    show(id, entry);
-    status.textContent = "";
+    if (id === videoId) show(id, entry);
   } catch (e) {
-    showError(e);
+    if (id === videoId) showError(e);
   } finally {
-    regen.disabled = false;
+    pending.delete(id);
+    if (id === videoId) regen.disabled = false;
   }
 }
 
-async function main() {
-  if (!videoId) {
-    showError(new Error("網址缺少影片 ID"));
-    regen.disabled = true;
-    return;
-  }
-  const id = videoId;
-  document.title = id;
-  regen.addEventListener("click", () => void generate(id));
+/** Shows the cached summary for id; otherwise generates one if asked to, or waits for the button. */
+async function display(id: string, generateIfMissing: boolean) {
+  videoId = id;
+  history.replaceState(null, "", `?v=${encodeURIComponent(id)}${sourceTabId !== undefined ? `&tab=${sourceTabId}` : ""}`);
+  regen.disabled = false;
   const cached = await loadCache(id);
-  if (cached) {
-    show(id, cached);
-    status.textContent = "";
-  } else {
-    await generate(id);
-  }
+  if (id !== videoId) return;
+  if (cached) show(id, cached);
+  else showEmpty(id);
+  if (pending.has(id)) showProgress();
+  else if (!cached && generateIfMissing) void generate(id);
 }
 
-void main();
+regen.addEventListener("click", () => {
+  if (videoId) void generate(videoId);
+});
+
+// Follow the source tab to another video. Reading the URL needs the youtube.com host permission.
+chrome.tabs.onUpdated.addListener((tabId, info) => {
+  if (tabId !== sourceTabId || !info.url) return;
+  const id = youtubeVideoId(info.url);
+  if (id && id !== videoId) void display(id, false);
+});
+
+if (videoId) {
+  void display(videoId, true);
+} else {
+  showError(new Error("網址缺少影片 ID"));
+  regen.disabled = true;
+}

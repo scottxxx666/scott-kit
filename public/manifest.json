@@ -16,7 +16,7 @@
     "notifications",
     "sidePanel"
   ],
-  "host_permissions": ["http://127.0.0.1:12315/*", "http://localhost:12315/*", "https://api.pics.ee/*", "https://api.bilibili.com/*", "https://generativelanguage.googleapis.com/*"],
+  "host_permissions": ["http://127.0.0.1:12315/*", "http://localhost:12315/*", "https://api.pics.ee/*", "https://api.bilibili.com/*", "https://generativelanguage.googleapis.com/*", "https://www.youtube.com/*"],
   "declarative_net_request": {
     "rule_resources": [
       { "id": "weverse", "enabled": true, "path": "sites/weverse-rules.json" },

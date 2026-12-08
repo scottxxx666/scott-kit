@@ -8,7 +8,7 @@ Scott 的個人 Chrome 擴充功能工具箱，各種從網頁擷取東西的小
 | --- | --- | --- |
 | 記錄影片時間點 | `⌥⇧S` / `Alt+Shift+S` | 暫停影片 → 輸入描述 → 寫進 Logseq 對應影片底下 |
 | 縮網址 | `⌥X` / `Alt+X` | 複製長網址 → 按快捷鍵 → 剪貼簿換成短網址（任何分頁都能用）。B 站網址用 b23.tv（免設定、不佔 PicSee 額度），其他用 PicSee |
-| 摘要 YouTube 影片 | `⌥⇧Y` / `Alt+Shift+Y`，或點圖示 | 在 YouTube 影片分頁的側邊欄用 Gemini 產生 Summary / Takeaways / 有時間點的段落摘要，用影片原語言，結果會快取；點時間點會讓影片跳過去 |
+| 摘要 YouTube 影片 | `⌥⇧Y` / `Alt+Shift+Y`，或點圖示 | 在 YouTube 影片分頁的側邊欄用 Gemini 產生 Summary / Takeaways / 有時間點的段落摘要，用影片原語言，結果會快取；點時間點會讓影片跳過去；同一分頁換影片時側邊欄會跟著換（沒摘要過的要按「摘要這支影片」） |
 
 影片時間點支援 YouTube（含 Shorts）、bilibili（可跳轉時間），以及 Weverse 和其他有 `<video>` 的網站（只記時間文字）。
 
